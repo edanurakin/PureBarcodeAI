@@ -1,6 +1,8 @@
 // Local polyfill for process.env
 window.process = { env: {} };
 
+console.log(import.meta.env);
+
 async function loadEnv() {
     const parseEnv = (text) => {
         text.split('\n').forEach(line => {
@@ -19,7 +21,7 @@ async function loadEnv() {
             parseEnv(await res.text());
             return;
         }
-    } catch(e) {}
+    } catch (e) { }
 
     try {
         // Fallback to parent directory in case .env is one level up (very common in these projects)
@@ -27,7 +29,7 @@ async function loadEnv() {
         if (res.ok) {
             parseEnv(await res.text());
         }
-    } catch(e) {}
+    } catch (e) { }
 }
 
 await loadEnv();
@@ -53,6 +55,10 @@ if (!GEMINI_API_KEY) {
 GEMINI_API_KEY = GEMINI_API_KEY.replace(/[\r\n"' ]/g, '');
 
 let SELECTED_MODEL = localStorage.getItem('purebarcode_model') || '';
+if (SELECTED_MODEL.includes('1.5-flash')) {
+    SELECTED_MODEL = 'models/gemini-2.5-flash';
+    localStorage.setItem('purebarcode_model', SELECTED_MODEL);
+}
 let USER_NAME = localStorage.getItem('purebarcode_user_name') || '';
 let USER_EMAIL = localStorage.getItem('purebarcode_user_email') || '';
 let ANALYSIS_TYPE = 'brief'; // Default
@@ -60,12 +66,12 @@ let ANALYSIS_TYPE = 'brief'; // Default
 let chatHistory = [];
 try {
     chatHistory = JSON.parse(localStorage.getItem('purebarcode_chat_history')) || [];
-} catch(e) { console.error('Chat history parse error', e); }
+} catch (e) { console.error('Chat history parse error', e); }
 
 let notes = [];
 try {
     notes = JSON.parse(localStorage.getItem('purebarcode_notes')) || [];
-} catch(e) { console.error('Notes parse error', e); }
+} catch (e) { console.error('Notes parse error', e); }
 
 let currentImageBase64 = null;
 let stream = null;
@@ -116,7 +122,7 @@ const notesContainer = document.getElementById('notesContainer');
 // Initialize App
 function init() {
     if (GEMINI_API_KEY && !SELECTED_MODEL) {
-        SELECTED_MODEL = 'models/gemini-1.5-flash-latest';
+        SELECTED_MODEL = 'models/gemini-2.5-flash';
         localStorage.setItem('purebarcode_model', SELECTED_MODEL);
     }
 
@@ -129,7 +135,7 @@ function init() {
         setupOverlay.style.display = 'none';
         appContent.style.display = 'flex';
         userDisplay.innerHTML = `<i class="fa-solid fa-circle-user"></i> Hoşgeldin, ${USER_NAME}`;
-        
+
         archivePreviousChat();
         renderChatHistory();
         renderNotes();
@@ -174,9 +180,9 @@ if (startAppBtn) {
         USER_EMAIL = email;
         localStorage.setItem('purebarcode_user_name', USER_NAME);
         localStorage.setItem('purebarcode_user_email', USER_EMAIL);
-        
+
         if (!SELECTED_MODEL) {
-            SELECTED_MODEL = 'models/gemini-1.5-flash-latest';
+            SELECTED_MODEL = 'models/gemini-2.5-flash';
             localStorage.setItem('purebarcode_model', SELECTED_MODEL);
         }
         init();
@@ -189,7 +195,7 @@ settingsBtn.addEventListener('click', () => {
     settingsApiKeyInput.value = localStorage.getItem('purebarcode_api_key') || GEMINI_API_KEY || '';
     settingsModelSelection.style.display = 'none';
     settingsOverlay.style.display = 'flex';
-    
+
     // Yüklü bir anahtar varsa otomatik modelleri getir.
     if (settingsApiKeyInput.value) {
         verifySettingsApiBtn.click();
@@ -206,19 +212,19 @@ verifySettingsApiBtn.addEventListener('click', async () => {
         alert("Lütfen bir API anahtarı girin.");
         return;
     }
-    
+
     verifySettingsApiBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
     verifySettingsApiBtn.disabled = true;
 
     try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}`);
         const data = await res.json();
-        
+
         if (data.error) throw new Error(data.error.message);
         if (!data.models) throw new Error("Modeller çekilemedi. Bağlantıyı kontrol edin.");
-        
+
         const models = data.models.filter(m => m && m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'));
-        
+
         settingsModelSelect.innerHTML = '';
         models.forEach(m => {
             const opt = document.createElement('option');
@@ -229,8 +235,8 @@ verifySettingsApiBtn.addEventListener('click', async () => {
         });
 
         if (!Array.from(settingsModelSelect.options).find(o => o.value === SELECTED_MODEL)) {
-            const preferred = models.find(m => m.name.includes('flash') && !m.name.includes('vision')) 
-                           || models.find(m => m.name.includes('pro') && !m.name.includes('vision'));
+            const preferred = models.find(m => m.name.includes('flash') && !m.name.includes('vision'))
+                || models.find(m => m.name.includes('pro') && !m.name.includes('vision'));
             if (preferred) settingsModelSelect.value = preferred.name;
         }
 
@@ -257,14 +263,14 @@ saveSettingsBtn.addEventListener('click', () => {
         SELECTED_MODEL = settingsModelSelect.value;
         localStorage.setItem('purebarcode_model', SELECTED_MODEL);
     }
-    
+
     settingsOverlay.style.display = 'none';
     alert("Ayarlar kaydedildi!");
 });
 
 if (clearDataBtn) {
     clearDataBtn.addEventListener('click', () => {
-        if(confirm("Tüm profil verileriniz temizlensin mi? Bu işlem geri alınamaz!")) {
+        if (confirm("Tüm profil verileriniz temizlensin mi? Bu işlem geri alınamaz!")) {
             localStorage.clear();
             location.reload();
         }
@@ -292,10 +298,10 @@ captureBtn.addEventListener('click', () => {
     canvas.width = cameraView.videoWidth;
     canvas.height = cameraView.videoHeight;
     canvas.getContext('2d').drawImage(cameraView, 0, 0);
-    
+
     currentImageBase64 = canvas.toDataURL('image/jpeg').split(',')[1];
     imagePreview.src = 'data:image/jpeg;base64,' + currentImageBase64;
-    
+
     if (stream) stream.getTracks().forEach(track => track.stop());
     cameraView.style.display = 'none';
     imagePreview.style.display = 'block';
@@ -337,13 +343,13 @@ analysisRadios.forEach(radio => {
 // AI Analysis Logic
 analyzeBtn.addEventListener('click', async () => {
     if (!currentImageBase64) return;
-    
+
     resultsContainer.style.display = 'block';
     analysisLoading.style.display = 'flex';
     analysisContent.style.display = 'none';
     analyzeBtn.disabled = true;
 
-    const typeInstruction = ANALYSIS_TYPE === 'brief' 
+    const typeInstruction = ANALYSIS_TYPE === 'brief'
         ? "Lütfen oldukça KISA ve ÖZ bir analiz yap. Sadece en kritik bilgileri, içerik riskini ve etik durumunu birer cümleyle belirt."
         : "Lütfen KAPSAMLI bir analiz yap. İçerikleri detaylandır, markanın etik geçmişini (hayvan deneyi, çocuk işçi vb.) derinlemesine incele ve geniş tavsiyeler ver.";
 
@@ -365,7 +371,7 @@ analyzeBtn.addEventListener('click', async () => {
         if (!GEMINI_API_KEY) {
             throw new Error("API Anahtarı bulunamadı! Lütfen '.env' dosyanızın içeriğini kontrol edin veya bir üst klasörde olduğundan emin olun.");
         }
-        
+
         const url = `https://generativelanguage.googleapis.com/v1beta/${SELECTED_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
         const response = await fetch(url, {
             method: 'POST',
@@ -384,7 +390,7 @@ analyzeBtn.addEventListener('click', async () => {
         if (data.error) throw new Error(data.error.message);
 
         let mdText = data.candidates[0].content.parts[0].text;
-        
+
         // Handle Red List Warning UI
         let redListHtml = '';
         if (mdText.includes('[RED_LIST:')) {
@@ -404,7 +410,7 @@ analyzeBtn.addEventListener('click', async () => {
 
         analysisContent.innerHTML = redListHtml + marked.parse(mdText);
         addMessageToChat('system', "Son incelenen ürün hakkında notlar aldım. Detay sormak istersen buradayım!");
-        
+
         // Add to notebook automatically
         saveNote(`Analiz: ${new Date().toLocaleTimeString()}`, mdText);
 
@@ -427,7 +433,7 @@ function addMessageToChat(role, text) {
     msgDiv.className = `message ${role === 'user' ? 'user-msg' : 'system-msg'}`;
     const icon = role === 'user' ? '<i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-robot"></i>';
     let htmlContent = role === 'model' || role === 'system' ? marked.parse(text) : text;
-    
+
     msgDiv.innerHTML = `
         <div class="msg-avatar">${icon}</div>
         <div class="msg-bubble">${htmlContent}</div>
@@ -437,8 +443,8 @@ function addMessageToChat(role, text) {
 }
 
 function saveToHistory(role, text) {
-    chatHistory.push({ role, parts: [{text}] });
-    if(chatHistory.length > 20) chatHistory.shift();
+    chatHistory.push({ role, parts: [{ text }] });
+    if (chatHistory.length > 20) chatHistory.shift();
     localStorage.setItem('purebarcode_chat_history', JSON.stringify(chatHistory));
 }
 
@@ -451,10 +457,10 @@ function renderChatHistory() {
 sendChatBtn.addEventListener('click', async () => {
     const message = chatInput.value.trim();
     if (!message) return;
-    
+
     addMessageToChat('user', message);
     chatInput.value = '';
-    
+
     const typingDiv = document.createElement('div');
     typingDiv.className = 'message system-msg';
     typingDiv.id = 'typingIndicator';
@@ -471,14 +477,14 @@ sendChatBtn.addEventListener('click', async () => {
         if (!GEMINI_API_KEY) {
             throw new Error("API Anahtarı bulunamadı! Lütfen '.env' dosyanızın içeriğini kontrol edin veya bir üst klasörde olduğundan emin olun.");
         }
-        
+
         const url = `https://generativelanguage.googleapis.com/v1beta/${SELECTED_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
         let apiMessages = [];
         chatHistory.forEach(m => apiMessages.push({ role: m.role === 'system' ? 'model' : m.role, parts: m.parts }));
         apiMessages.push({ role: 'user', parts: [{ text: message }] });
 
         const reqBody = { contents: apiMessages };
-        if (SELECTED_MODEL.includes('1.5') || SELECTED_MODEL.includes('pro')) {
+        if (SELECTED_MODEL.includes('1.5') || SELECTED_MODEL.includes('2.5') || SELECTED_MODEL.includes('pro')) {
             reqBody.system_instruction = { parts: [{ text: instruction }] };
         }
 
@@ -587,7 +593,7 @@ window.updateNoteTitle = (id, newTitle) => {
 };
 
 window.deleteNote = (id) => {
-    if(confirm('Bu notu silmek istediğinize emin misiniz?')) {
+    if (confirm('Bu notu silmek istediğinize emin misiniz?')) {
         notes = notes.filter(n => n.id !== id);
         localStorage.setItem('purebarcode_notes', JSON.stringify(notes));
         renderNotes();
