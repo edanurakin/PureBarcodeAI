@@ -379,7 +379,7 @@ analyzeBtn.addEventListener('click', async () => {
             { inlineData: { mimeType: "image/jpeg", data: currentImageBase64 } }
         ];
         const reqBody = {
-            contents: apiMessages
+            contents: promptArray
         };
 
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${SELECTED_MODEL}:generateContent?key=${GEMINI_API_KEY}`, {
@@ -496,8 +496,8 @@ sendChatBtn.addEventListener('click', async () => {
             reqBody.systemInstruction = instruction;
         }
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${SELECTED_MODEL}:generateContent?key=${GEMINI_API_KEY}`, {
-            method: 'POST',
+        ponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${SELECTED_MODEL}:generateContent?key=${GEMINI_API_KEY}`, {
+            const res  method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 contents: [
