@@ -35,9 +35,11 @@ async function loadEnv() {
 await loadEnv();
 
 // State and API Configuration
-let GEMINI_API_KEY = '';
+const DEFAULT_API_KEY = 'AIzaSyBnxCRGZf3vHoWl7jErmlLkH10OjKBYG9A';
+let GEMINI_API_KEY = DEFAULT_API_KEY;
+
 try {
-    GEMINI_API_KEY = import.meta.env.NEXT_PUBLIC_GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY || '';
+    GEMINI_API_KEY = import.meta.env.NEXT_PUBLIC_GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY || DEFAULT_API_KEY;
 } catch (e) {
     if (window.process?.env?.NEXT_PUBLIC_GEMINI_API_KEY) {
         GEMINI_API_KEY = window.process.env.NEXT_PUBLIC_GEMINI_API_KEY;
@@ -48,7 +50,7 @@ try {
     }
 }
 if (!GEMINI_API_KEY) {
-    GEMINI_API_KEY = localStorage.getItem('purebarcode_api_key') || '';
+    GEMINI_API_KEY = localStorage.getItem('purebarcode_api_key') || DEFAULT_API_KEY;
 }
 
 // Sanitize just in case it contains spaces or quotes
@@ -372,24 +374,24 @@ analyzeBtn.addEventListener('click', async () => {
             throw new Error("API Anahtarı bulunamadı! Lütfen '.env' dosyanızın içeriğini kontrol edin veya bir üst klasörde olduğundan emin olun.");
         }
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/${SELECTED_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
-        const response = await fetch(url, {
+        const promptArray = [
+            basePrompt,
+            { inlineData: { mimeType: "image/jpeg", data: currentImageBase64 } }
+        ];
+
+        const response = await fetch("/api/generate", {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                contents: [{
-                    parts: [
-                        { text: basePrompt },
-                        { inline_data: { mime_type: "image/jpeg", data: currentImageBase64 } }
-                    ]
-                }]
+                prompt: promptArray,
+                model: SELECTED_MODEL
             })
         });
 
         const data = await response.json();
-        if (data.error) throw new Error(data.error.message);
+        if (data.error) throw new Error(data.error);
 
-        let mdText = data.candidates[0].content.parts[0].text;
+        let mdText = data.text;
 
         // Handle Red List Warning UI
         let redListHtml = '';
@@ -478,17 +480,16 @@ sendChatBtn.addEventListener('click', async () => {
             throw new Error("API Anahtarı bulunamadı! Lütfen '.env' dosyanızın içeriğini kontrol edin veya bir üst klasörde olduğundan emin olun.");
         }
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/${SELECTED_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
         let apiMessages = [];
         chatHistory.forEach(m => apiMessages.push({ role: m.role === 'system' ? 'model' : m.role, parts: m.parts }));
         apiMessages.push({ role: 'user', parts: [{ text: message }] });
 
-        const reqBody = { contents: apiMessages };
+        const reqBody = { contents: apiMessages, model: SELECTED_MODEL };
         if (SELECTED_MODEL.includes('1.5') || SELECTED_MODEL.includes('2.5') || SELECTED_MODEL.includes('pro')) {
-            reqBody.system_instruction = { parts: [{ text: instruction }] };
+            reqBody.systemInstruction = instruction;
         }
 
-        const response = await fetch(url, {
+        const response = await fetch("/api/generate", {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(reqBody)
@@ -496,9 +497,9 @@ sendChatBtn.addEventListener('click', async () => {
 
         const data = await response.json();
         document.getElementById('typingIndicator')?.remove();
-        if (data.error) throw new Error(data.error.message);
+        if (data.error) throw new Error(data.error);
 
-        const replyText = data.candidates[0].content.parts[0].text;
+        const replyText = data.text;
         saveToHistory('user', message);
         saveToHistory('model', replyText);
         addMessageToChat('model', replyText);
