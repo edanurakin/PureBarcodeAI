@@ -498,7 +498,9 @@ sendChatBtn.addEventListener('click', async () => {
 
         const reqBody = { contents: apiMessages, model: SELECTED_MODEL };
         if (SELECTED_MODEL.includes('1.5') || SELECTED_MODEL.includes('2.5') || SELECTED_MODEL.includes('pro')) {
-            reqBody.systemInstruction = instruction;
+            reqBody.systemInstruction = {
+                parts: [{ text: instruction }]
+            };
         }
 
         let modelPath = SELECTED_MODEL;
