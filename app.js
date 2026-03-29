@@ -375,14 +375,16 @@ analyzeBtn.addEventListener('click', async () => {
         }
 
         const promptArray = [
-            basePrompt,
+            { text: basePrompt },
             { inlineData: { mimeType: "image/jpeg", data: currentImageBase64 } }
         ];
-        const reqBody = {
-            contents: promptArray
-        };
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${SELECTED_MODEL}:generateContent?key=${GEMINI_API_KEY}`, {
+        let modelPath = SELECTED_MODEL;
+        if (!modelPath.startsWith('models/')) {
+            modelPath = 'models/' + modelPath;
+        }
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/${modelPath}:generateContent?key=${GEMINI_API_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -396,9 +398,12 @@ analyzeBtn.addEventListener('click', async () => {
         });
 
         const data = await response.json();
-        if (data.error) throw new Error(data.error);
+        if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
 
-        let mdText = data.text;
+        let mdText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!mdText) {
+            throw new Error("Yapay zeka geçerli bir yanıt döndüremedi veya boş yanıt verdi.");
+        }
 
         // Handle Red List Warning UI
         let redListHtml = '';
@@ -496,24 +501,25 @@ sendChatBtn.addEventListener('click', async () => {
             reqBody.systemInstruction = instruction;
         }
 
-        ponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${SELECTED_MODEL}:generateContent?key=${GEMINI_API_KEY}`, {
-            const res  method: 'POST',
+        let modelPath = SELECTED_MODEL;
+        if (!modelPath.startsWith('models/')) {
+            modelPath = 'models/' + modelPath;
+        }
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/${modelPath}:generateContent?key=${GEMINI_API_KEY}`, {
+            method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [
-                    {
-                        role: "user",
-                        parts: promptArray
-                    }
-                ]
-            })
+            body: JSON.stringify(reqBody)
         });
 
         const data = await response.json();
         document.getElementById('typingIndicator')?.remove();
-        if (data.error) throw new Error(data.error);
+        if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
 
-        const replyText = data.text;
+        const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!replyText) {
+            throw new Error("Yapay zeka geçerli bir yanıt döndüremedi veya boş yanıt verdi.");
+        }
         saveToHistory('user', message);
         saveToHistory('model', replyText);
         addMessageToChat('model', replyText);
