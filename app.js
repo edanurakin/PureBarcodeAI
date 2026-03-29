@@ -378,11 +378,21 @@ analyzeBtn.addEventListener('click', async () => {
             basePrompt,
             { inlineData: { mimeType: "image/jpeg", data: currentImageBase64 } }
         ];
+        const reqBody = {
+            contents: apiMessages
+        };
 
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${SELECTED_MODEL}:generateContent?key=${GEMINI_API_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(reqBody)
+            body: JSON.stringify({
+                contents: [
+                    {
+                        role: "user",
+                        parts: promptArray
+                    }
+                ]
+            })
         });
 
         const data = await response.json();
