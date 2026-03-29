@@ -35,7 +35,7 @@ async function loadEnv() {
 await loadEnv();
 
 // State and API Configuration
-const DEFAULT_API_KEY = 'AIzaSyB9W7OulJm2-RfE9qzvQ-YulaHXlPZpAU4';
+const DEFAULT_API_KEY = 'AIzaSyAvPbZpOqp_RpqjogBSywMc70M1WAQ4bCc';
 let GEMINI_API_KEY = DEFAULT_API_KEY;
 
 try {
