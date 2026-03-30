@@ -626,18 +626,22 @@ button {
     font-size: 0.85rem;
     line-height: 1.4;
     font-family: inherit;
-    resize: vertical;
-    min-height: 60px;
+    resize: none;
+    min-height: 80px;
     margin-top: 0.5rem;
     padding: 0.5rem;
     border-radius: 0.3rem;
     outline: none;
+    overflow: hidden;
+    transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    cursor: pointer;
 }
 
 .note-content-input:focus {
     color: var(--text-main);
     background: rgba(255, 255, 255, 0.03);
     outline: 1px solid var(--glass-border);
+    cursor: text;
 }
 
 .note-content {
@@ -725,16 +729,55 @@ button {
 
 /* Responsive */
 @media (max-width: 992px) {
+  body {
+    height: auto;
+  }
+  .app-container {
+    height: auto;
+    min-height: 100vh;
+    padding: 0.5rem;
+  }
+  .glass-header {
+    padding: 1rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .logo {
+    font-size: 1.2rem;
+  }
   .main-layout {
     flex-direction: column;
-    overflow-y: auto;
+    overflow-y: visible;
+    gap: 1rem;
   }
   .left-panel, .right-panel {
     flex: none;
     height: auto;
     overflow: visible;
+    padding: 1rem;
   }
-  .app-container {
-    padding: 0.5rem;
+  .scan-controls {
+    flex-direction: column;
+  }
+  .scan-controls button, .scan-controls label {
+    width: 100%;
+    margin-bottom: 0.5rem;
+  }
+  .scan-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .type-switch-radio {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .preview-container {
+    min-height: 200px;
+  }
+  .chat-history {
+    min-height: 250px;
+    max-height: 400px; 
+    overflow-y: auto;
   }
 }

@@ -298,6 +298,10 @@ openCameraBtn.addEventListener('click', async () => {
         cameraPlaceholder.style.display = 'none';
         captureBtn.style.display = 'inline-flex';
         openCameraBtn.style.display = 'none';
+        
+        // Kamera açıldığında analiz butonu tıklanabilir olsun ve eski resmi sıfırlayalım
+        currentImageBase64 = null;
+        analyzeBtn.disabled = false;
     } catch (err) {
         alert("Kameraya erişilemedi: " + err.message);
     }
@@ -352,6 +356,11 @@ analysisRadios.forEach(radio => {
 
 // AI Analysis Logic
 analyzeBtn.addEventListener('click', async () => {
+    // Kullanıcı fotoğraf çekmeden doğrudan Analiz Et'e basarsa otomatik çekim yap.
+    if (cameraView.srcObject && cameraView.style.display === 'block' && !currentImageBase64) {
+        captureBtn.click();
+    }
+
     if (!currentImageBase64) return;
 
     resultsContainer.style.display = 'block';
@@ -591,17 +600,23 @@ function renderNotes() {
         card.className = 'note-card';
         card.innerHTML = `
             <div class="note-header">
-                <input type="text" class="note-title" value="${note.title}" onchange="window.updateNoteTitle(${note.id}, this.value)">
+                <input type="text" class="note-title" value="${note.title}" placeholder="Yeni Not" onchange="window.updateNoteTitle(${note.id}, this.value)">
                 <div class="note-actions">
                     <button class="icon-btn" onclick="window.deleteNote(${note.id})" title="Sil"><i class="fa-solid fa-trash"></i></button>
                 </div>
             </div>
-            <textarea class="note-content-input" oninput="window.updateNoteContent(${note.id}, this.value)" placeholder="Notunuzu buraya yazın..."></textarea>
+            <textarea class="note-content-input" 
+                      onfocus="this.style.height = this.scrollHeight + 'px';" 
+                      onblur="this.style.height = '80px'; this.scrollTop = 0;" 
+                      oninput="this.style.height = 'auto'; this.style.height = this.scrollHeight + 'px'; window.updateNoteContent(${note.id}, this.value)" 
+                      placeholder="Notunuzu buraya yazın..."
+                      style="height: 80px;"></textarea>
             <span class="note-date">${note.date}</span>
         `;
         notesContainer.appendChild(card);
         // Değeri innerHTML yerine value olarak atayarak markdown/html kaçış sorunlarını önle
-        card.querySelector('.note-content-input').value = note.content;
+        const textarea = card.querySelector('.note-content-input');
+        textarea.value = note.content;
     });
 }
 
@@ -632,7 +647,7 @@ window.deleteNote = (id) => {
 };
 
 createNewNoteBtn.addEventListener('click', () => {
-    saveNote('Yeni Not', 'Buraya notunuzu yazın...');
+    saveNote('', '');
 });
 
 // Start
