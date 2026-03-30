@@ -1,68 +1,11 @@
 // Local polyfill for process.env
 window.process = { env: {} };
 
-console.log(import.meta.env);
-
-async function loadEnv() {
-    const parseEnv = (text) => {
-        text.split('\n').forEach(line => {
-            const parts = line.split('=');
-            if (parts.length >= 2) {
-                let key = parts[0].trim();
-                let val = parts.slice(1).join('=').trim().replace(/^["']|["']$/g, '');
-                window.process.env[key] = val;
-            }
-        });
-    };
-
-    try {
-        let res = await fetch('.env');
-        if (res.ok) {
-            parseEnv(await res.text());
-            return;
-        }
-    } catch (e) { }
-
-    try {
-        // Fallback to parent directory in case .env is one level up (very common in these projects)
-        let res = await fetch('../.env');
-        if (res.ok) {
-            parseEnv(await res.text());
-        }
-    } catch (e) { }
-}
-
-await loadEnv();
+console.log("Using centralized proxy server for API requests.");
 
 // State and API Configuration
-const DEFAULT_API_KEY = '';
-let GEMINI_API_KEY = DEFAULT_API_KEY;
+let GEMINI_API_KEY = "server_managed";
 
-try {
-    GEMINI_API_KEY = import.meta.env.NEXT_PUBLIC_GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.NEXT_PUBLIC_GROK_API_KEY || import.meta.env.VITE_GROK_API_KEY || DEFAULT_API_KEY;
-} catch (e) {
-    if (window.process?.env?.NEXT_PUBLIC_GEMINI_API_KEY) {
-        GEMINI_API_KEY = window.process.env.NEXT_PUBLIC_GEMINI_API_KEY;
-    } else if (window.process?.env?.VITE_GEMINI_API_KEY) {
-        GEMINI_API_KEY = window.process.env.VITE_GEMINI_API_KEY;
-    } else if (window.process?.env?.GEMINI_API_KEY) {
-        GEMINI_API_KEY = window.process.env.GEMINI_API_KEY;
-    } else if (window.process?.env?.NEXT_PUBLIC_GROK_API_KEY) {
-        GEMINI_API_KEY = window.process.env.NEXT_PUBLIC_GROK_API_KEY;
-    } else if (window.process?.env?.VITE_GROK_API_KEY) {
-        GEMINI_API_KEY = window.process.env.VITE_GROK_API_KEY;
-    } else if (window.process?.env?.GROK_API_KEY) {
-        GEMINI_API_KEY = window.process.env.GROK_API_KEY;
-    }
-}
-if (!GEMINI_API_KEY) {
-    GEMINI_API_KEY = localStorage.getItem('purebarcode_api_key') || DEFAULT_API_KEY;
-}
-
-// Sanitize just in case it contains spaces or quotes
-if (GEMINI_API_KEY) {
-    GEMINI_API_KEY = GEMINI_API_KEY.replace(/[\r\n"' ]/g, '');
-}
 
 let SELECTED_MODEL = localStorage.getItem('purebarcode_model') || '';
 if (SELECTED_MODEL.includes('1.5-flash') || SELECTED_MODEL.includes('grok')) {
@@ -388,7 +331,7 @@ analyzeBtn.addEventListener('click', async () => {
 
     try {
         if (!GEMINI_API_KEY) {
-            throw new Error("API Anahtarı bulunamadı! Lütfen '.env' dosyanızın içeriğini kontrol edin veya bir üst klasörde olduğundan emin olun.");
+            console.log("Using server proxy");
         }
 
         const promptArray = [
@@ -396,28 +339,21 @@ analyzeBtn.addEventListener('click', async () => {
             { inlineData: { mimeType: "image/jpeg", data: currentImageBase64 } }
         ];
 
-        let modelPath = SELECTED_MODEL;
-        if (!modelPath.startsWith('models/')) {
-            modelPath = 'models/' + modelPath;
-        }
+        const reqBody = {
+            contents: [{ role: "user", parts: promptArray }],
+            model: SELECTED_MODEL
+        };
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/${modelPath}:generateContent?key=${GEMINI_API_KEY}`, {
+        const response = await fetch('http://localhost:3000/api/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [
-                    {
-                        role: "user",
-                        parts: promptArray
-                    }
-                ]
-            })
+            body: JSON.stringify(reqBody)
         });
 
         const data = await response.json();
-        if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+        if (data.error) throw new Error(data.error);
 
-        let mdText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        let mdText = data.text;
         if (!mdText) {
             throw new Error("Yapay zeka geçerli bir yanıt döndüremedi veya boş yanıt verdi.");
         }
@@ -516,16 +452,12 @@ sendChatBtn.addEventListener('click', async () => {
         const reqBody = { contents: apiMessages, model: SELECTED_MODEL };
         if (SELECTED_MODEL.includes('1.5') || SELECTED_MODEL.includes('2.5') || SELECTED_MODEL.includes('pro')) {
             reqBody.systemInstruction = {
+                role: "system",
                 parts: [{ text: instruction }]
             };
         }
 
-        let modelPath = SELECTED_MODEL;
-        if (!modelPath.startsWith('models/')) {
-            modelPath = 'models/' + modelPath;
-        }
-
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/${modelPath}:generateContent?key=${GEMINI_API_KEY}`, {
+        const response = await fetch('http://localhost:3000/api/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(reqBody)
@@ -533,9 +465,9 @@ sendChatBtn.addEventListener('click', async () => {
 
         const data = await response.json();
         document.getElementById('typingIndicator')?.remove();
-        if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+        if (data.error) throw new Error(data.error);
 
-        const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        const replyText = data.text;
         if (!replyText) {
             throw new Error("Yapay zeka geçerli bir yanıt döndüremedi veya boş yanıt verdi.");
         }
