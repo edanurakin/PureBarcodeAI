@@ -10,7 +10,7 @@ Eğer ürün kırmızı listedeyse (hayvan deneyi vs.), uygulama anında kritik 
 
 ## Canlı Demo 
 - **Yayın Linki:** https://purebarcodeai.netlify.app/
-- **Demo Video:**  
+- **Demo Video:**  https://youtu.be/Wfn3pAwwTpI
 
 ## Kullanılan Teknolojiler
 - **Frontend:** HTML5, Modern CSS3 (CSS Değişkenleri, Animasyonlar), Vanilla JavaScript (ES6+ Modül yapısı)
