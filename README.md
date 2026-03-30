@@ -9,7 +9,7 @@ Günlük hayatta kullandığımız kozmetik, gıda ve temizlik ürünlerinin iç
 Eğer ürün kırmızı listedeyse (hayvan deneyi vs.), uygulama anında kritik uyarılar verir ve entegre edilmiş **Akıllı Asistan Sohbet** bölümü sayesinde kullanıcıya çok daha sağlıklı ve etik standartlara (ör. cruelty-free) uyan alternatif ürünler önerir. Uygulama aynı zamanda analiz edilen ürünün içerik notlarını cihazınızda saklar ve kişiselleştirilmiş profil üzerinden kolay kullanılabilir modern bir (Soft UI) arayüz deneyimi sunar. Ayrıca kullanıcı notlar kısmında alışveriş listesi, markalarla ilgili notlar, kırmızı liste ürünler gibi notlar açarak kendi kişisel veri tabanını oluşturabilir.
 
 ## Canlı Demo 
-- **Yayın Linki:** https://purebarcodeai.netlify.app/
+- **Yayın Linki:** https://purebarcode-ai.netlify.app/
 - **Demo Video:**  https://youtu.be/Wfn3pAwwTpI
 
 ## Kullanılan Teknolojiler
