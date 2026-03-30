@@ -35,11 +35,11 @@ async function loadEnv() {
 await loadEnv();
 
 // State and API Configuration
-const DEFAULT_API_KEY = 'AIzaSyAvPbZpOqp_RpqjogBSywMc70M1WAQ4bCc';
+const DEFAULT_API_KEY = '';
 let GEMINI_API_KEY = DEFAULT_API_KEY;
 
 try {
-    GEMINI_API_KEY = import.meta.env.NEXT_PUBLIC_GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY || DEFAULT_API_KEY;
+    GEMINI_API_KEY = import.meta.env.NEXT_PUBLIC_GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.NEXT_PUBLIC_GROK_API_KEY || import.meta.env.VITE_GROK_API_KEY || DEFAULT_API_KEY;
 } catch (e) {
     if (window.process?.env?.NEXT_PUBLIC_GEMINI_API_KEY) {
         GEMINI_API_KEY = window.process.env.NEXT_PUBLIC_GEMINI_API_KEY;
@@ -47,6 +47,12 @@ try {
         GEMINI_API_KEY = window.process.env.VITE_GEMINI_API_KEY;
     } else if (window.process?.env?.GEMINI_API_KEY) {
         GEMINI_API_KEY = window.process.env.GEMINI_API_KEY;
+    } else if (window.process?.env?.NEXT_PUBLIC_GROK_API_KEY) {
+        GEMINI_API_KEY = window.process.env.NEXT_PUBLIC_GROK_API_KEY;
+    } else if (window.process?.env?.VITE_GROK_API_KEY) {
+        GEMINI_API_KEY = window.process.env.VITE_GROK_API_KEY;
+    } else if (window.process?.env?.GROK_API_KEY) {
+        GEMINI_API_KEY = window.process.env.GROK_API_KEY;
     }
 }
 if (!GEMINI_API_KEY) {
@@ -54,10 +60,12 @@ if (!GEMINI_API_KEY) {
 }
 
 // Sanitize just in case it contains spaces or quotes
-GEMINI_API_KEY = GEMINI_API_KEY.replace(/[\r\n"' ]/g, '');
+if (GEMINI_API_KEY) {
+    GEMINI_API_KEY = GEMINI_API_KEY.replace(/[\r\n"' ]/g, '');
+}
 
 let SELECTED_MODEL = localStorage.getItem('purebarcode_model') || '';
-if (SELECTED_MODEL.includes('1.5-flash')) {
+if (SELECTED_MODEL.includes('1.5-flash') || SELECTED_MODEL.includes('grok')) {
     SELECTED_MODEL = 'models/gemini-2.5-flash';
     localStorage.setItem('purebarcode_model', SELECTED_MODEL);
 }
