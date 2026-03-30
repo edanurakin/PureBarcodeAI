@@ -344,7 +344,7 @@ analyzeBtn.addEventListener('click', async () => {
             model: SELECTED_MODEL
         };
 
-        const response = await fetch('http://localhost:3000/api/generate', {
+        const response = await fetch('http://localhost:3001/api/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(reqBody)
@@ -457,7 +457,7 @@ sendChatBtn.addEventListener('click', async () => {
             };
         }
 
-        const response = await fetch('http://localhost:3000/api/generate', {
+        const response = await fetch('http://localhost:3001/api/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(reqBody)
