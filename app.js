@@ -344,7 +344,8 @@ analyzeBtn.addEventListener('click', async () => {
             model: SELECTED_MODEL
         };
 
-        const response = await fetch('http://localhost:3001/api/generate', {
+        const apiUrl = window.location.hostname === 'localhost' ? 'http://localhost:3001/api/generate' : '/.netlify/functions/generate';
+        const response = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(reqBody)
@@ -457,7 +458,8 @@ sendChatBtn.addEventListener('click', async () => {
             };
         }
 
-        const response = await fetch('http://localhost:3001/api/generate', {
+        const apiUrl = window.location.hostname === 'localhost' ? 'http://localhost:3001/api/generate' : '/.netlify/functions/generate';
+        const response = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(reqBody)
