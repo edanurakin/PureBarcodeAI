@@ -14,6 +14,7 @@ if (SELECTED_MODEL.includes('1.5-flash') || SELECTED_MODEL.includes('grok')) {
 }
 let USER_NAME = localStorage.getItem('purebarcode_user_name') || '';
 let USER_EMAIL = localStorage.getItem('purebarcode_user_email') || '';
+let USER_SESSION_TOKEN = localStorage.getItem('purebarcode_session') || '';
 let ANALYSIS_TYPE = 'brief'; // Default
 
 let chatHistory = [];
@@ -36,6 +37,21 @@ const userNameInput = document.getElementById('userNameInput');
 const userEmailInput = document.getElementById('userEmailInput');
 const userDisplay = document.getElementById('userDisplay');
 const startAppBtn = document.getElementById('startAppBtn');
+
+// New Auth DOM Elements
+const sendCodeBtn = document.getElementById('sendCodeBtn');
+const emailInputStep = document.getElementById('emailInputStep');
+const otpInputStep = document.getElementById('otpInputStep');
+const nameInputStep = document.getElementById('nameInputStep');
+const otpCodeInput = document.getElementById('otpCodeInput');
+const verifyCodeBtn = document.getElementById('verifyCodeBtn');
+const backToEmailBtn = document.getElementById('backToEmailBtn');
+const otpTimer = document.getElementById('otpTimer');
+const resendCodeLink = document.getElementById('resendCodeLink');
+const devCodeBanner = document.getElementById('devCodeBanner');
+const devCodeVal = document.getElementById('devCodeVal');
+const logoutBtn = document.getElementById('logoutBtn');
+const loginStepDescription = document.getElementById('loginStepDescription');
 
 // Ayarlar / Settings
 const settingsOverlay = document.getElementById('settingsOverlay');
@@ -72,26 +88,208 @@ const settingsBtn = document.getElementById('settingsBtn');
 const createNewNoteBtn = document.getElementById('createNewNoteBtn');
 const notesContainer = document.getElementById('notesContainer');
 
+// Auth helpers and events
+let countdownInterval = null;
+
+function resetLoginOverlayUI() {
+    emailInputStep.style.display = 'block';
+    otpInputStep.style.display = 'none';
+    nameInputStep.style.display = 'none';
+    devCodeBanner.style.display = 'none';
+    loginStepDescription.textContent = "Giriş yapmak veya kaydolmak için e-postanızı girin.";
+    if (USER_EMAIL) userEmailInput.value = USER_EMAIL;
+    otpCodeInput.value = "";
+    clearInterval(countdownInterval);
+}
+
+function startOTPTimer() {
+    clearInterval(countdownInterval);
+    let timeLeft = 5 * 60; // 5 dakikalık geçerlilik süresi
+    resendCodeLink.style.display = 'none';
+    otpTimer.style.display = 'inline-block';
+    
+    countdownInterval = setInterval(() => {
+        timeLeft--;
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        otpTimer.innerHTML = `<i class="fa-regular fa-clock"></i> ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        
+        if (timeLeft <= 0) {
+            clearInterval(countdownInterval);
+            otpTimer.style.display = 'none';
+            resendCodeLink.style.display = 'inline-block';
+        }
+    }, 1000);
+}
+
+// 1. E-posta Kodu Gönder
+sendCodeBtn.addEventListener('click', async () => {
+    const email = userEmailInput.value.trim();
+    if (!email || !email.includes('@')) {
+        alert("Lütfen geçerli bir e-posta adresi girin.");
+        return;
+    }
+    
+    sendCodeBtn.disabled = true;
+    sendCodeBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Gönderiliyor...';
+    
+    try {
+        const authUrl = window.location.hostname === 'localhost' ? 'http://localhost:3001/api/auth/send-code' : '/api/auth/send-code';
+        const response = await fetch(authUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        
+        const data = await response.json();
+        if (response.ok && data.success) {
+            // UI Geçişi
+            emailInputStep.style.display = 'none';
+            otpInputStep.style.display = 'block';
+            loginStepDescription.textContent = `${email} adresine gönderilen doğrulama kodunu girin.`;
+            
+            // SMTP kurulmadıysa devCode göster
+            if (data.devCode) {
+                devCodeBanner.style.display = 'block';
+                devCodeVal.textContent = data.devCode;
+            } else {
+                devCodeBanner.style.display = 'none';
+            }
+            
+            startOTPTimer();
+        } else {
+            alert("Hata: " + (data.error || "Kod gönderilemedi."));
+        }
+    } catch (err) {
+        console.error(err);
+        alert("Sunucuya bağlanılamadı. Lütfen sunucunun çalıştığından emin olun.");
+    } finally {
+        sendCodeBtn.disabled = false;
+        sendCodeBtn.innerHTML = 'Giriş Kodu Gönder <i class="fa-solid fa-paper-plane"></i>';
+    }
+});
+
+// 2. Kodu Doğrula
+verifyCodeBtn.addEventListener('click', async () => {
+    const email = userEmailInput.value.trim();
+    const code = otpCodeInput.value.trim();
+    if (code.length !== 6) {
+        alert("Lütfen 6 haneli doğrulama kodunu tam girin.");
+        return;
+    }
+    
+    verifyCodeBtn.disabled = true;
+    verifyCodeBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Doğrulanıyor...';
+    
+    try {
+        const authUrl = window.location.hostname === 'localhost' ? 'http://localhost:3001/api/auth/verify-code' : '/api/auth/verify-code';
+        const response = await fetch(authUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code })
+        });
+        
+        const data = await response.json();
+        if (response.ok && data.success) {
+            if (data.registered) {
+                // Kayıtlı kullanıcı, direkt giriş yap
+                USER_NAME = data.name;
+                USER_EMAIL = data.email;
+                USER_SESSION_TOKEN = data.sessionToken;
+                localStorage.setItem('purebarcode_user_name', USER_NAME);
+                localStorage.setItem('purebarcode_user_email', USER_EMAIL);
+                localStorage.setItem('purebarcode_session', USER_SESSION_TOKEN);
+                
+                setupOverlay.style.display = 'none';
+                appContent.style.display = 'flex';
+                userDisplay.innerHTML = `<i class="fa-solid fa-circle-user"></i> Hoşgeldin, ${USER_NAME}`;
+                
+                archivePreviousChat();
+                renderChatHistory();
+                renderNotes();
+            } else {
+                // Yeni kullanıcı, isim sor
+                otpInputStep.style.display = 'none';
+                devCodeBanner.style.display = 'none';
+                nameInputStep.style.display = 'block';
+                loginStepDescription.textContent = "Neredeyse bitti! Profilinizi oluşturun.";
+            }
+        } else {
+            alert("Hata: " + (data.error || "Kod doğrulanamadı."));
+        }
+    } catch (err) {
+        console.error(err);
+        alert("Doğrulama sırasında bir hata oluştu.");
+    } finally {
+        verifyCodeBtn.disabled = false;
+        verifyCodeBtn.innerHTML = 'Kodu Doğrula <i class="fa-solid fa-check"></i>';
+    }
+});
+
+// 3. E-posta ekranına geri dön
+backToEmailBtn.addEventListener('click', () => {
+    resetLoginOverlayUI();
+});
+
+// 4. Tekrar Kod Gönder
+resendCodeLink.addEventListener('click', () => {
+    sendCodeBtn.click();
+});
+
+// 5. Oturumu Kapat (Logout)
+logoutBtn.addEventListener('click', () => {
+    if (confirm("Çıkış yapmak istediğinize emin misiniz?")) {
+        localStorage.removeItem('purebarcode_session');
+        USER_SESSION_TOKEN = '';
+        location.reload();
+    }
+});
+
 // Initialize App
-function init() {
+async function init() {
     if (GEMINI_API_KEY && !SELECTED_MODEL) {
         SELECTED_MODEL = 'models/gemini-2.5-flash';
         localStorage.setItem('purebarcode_model', SELECTED_MODEL);
     }
 
-    if (!USER_NAME) {
+    if (!USER_SESSION_TOKEN) {
         setupOverlay.style.display = 'flex';
         appContent.style.display = 'none';
-        if (USER_NAME) userNameInput.value = USER_NAME;
-        if (USER_EMAIL) userEmailInput.value = USER_EMAIL;
+        resetLoginOverlayUI();
     } else {
-        setupOverlay.style.display = 'none';
-        appContent.style.display = 'flex';
-        userDisplay.innerHTML = `<i class="fa-solid fa-circle-user"></i> Hoşgeldin, ${USER_NAME}`;
+        // Oturumu doğrula
+        try {
+            const authUrl = window.location.hostname === 'localhost' ? 'http://localhost:3001/api/auth/verify-session' : '/api/auth/verify-session';
+            const response = await fetch(authUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sessionToken: USER_SESSION_TOKEN })
+            });
+            const data = await response.json();
+            if (response.ok && data.success) {
+                USER_NAME = data.name;
+                USER_EMAIL = data.email;
+                localStorage.setItem('purebarcode_user_name', USER_NAME);
+                localStorage.setItem('purebarcode_user_email', USER_EMAIL);
+                
+                setupOverlay.style.display = 'none';
+                appContent.style.display = 'flex';
+                userDisplay.innerHTML = `<i class="fa-solid fa-circle-user"></i> Hoşgeldin, ${USER_NAME}`;
 
-        archivePreviousChat();
-        renderChatHistory();
-        renderNotes();
+                archivePreviousChat();
+                renderChatHistory();
+                renderNotes();
+            } else {
+                throw new Error("Geçersiz oturum.");
+            }
+        } catch (e) {
+            console.error("Session verification failed", e);
+            localStorage.removeItem('purebarcode_session');
+            USER_SESSION_TOKEN = '';
+            setupOverlay.style.display = 'flex';
+            appContent.style.display = 'none';
+            resetLoginOverlayUI();
+        }
     }
 }
 
@@ -117,10 +315,8 @@ function archivePreviousChat() {
     }
 }
 
-// Legacy API Verification removed
-
 if (startAppBtn) {
-    startAppBtn.addEventListener('click', () => {
+    startAppBtn.addEventListener('click', async () => {
         const name = userNameInput.value.trim();
         const email = userEmailInput.value.trim();
 
@@ -129,19 +325,50 @@ if (startAppBtn) {
             return;
         }
 
-        USER_NAME = name;
-        USER_EMAIL = email;
-        localStorage.setItem('purebarcode_user_name', USER_NAME);
-        localStorage.setItem('purebarcode_user_email', USER_EMAIL);
+        startAppBtn.disabled = true;
+        startAppBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Kaydediliyor...';
 
-        if (!SELECTED_MODEL) {
-            SELECTED_MODEL = 'models/gemini-2.5-flash';
-            localStorage.setItem('purebarcode_model', SELECTED_MODEL);
+        try {
+            const authUrl = window.location.hostname === 'localhost' ? 'http://localhost:3001/api/auth/register' : '/api/auth/register';
+            const response = await fetch(authUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, name })
+            });
+
+            const data = await response.json();
+            if (response.ok && data.success) {
+                USER_NAME = data.name;
+                USER_EMAIL = data.email;
+                USER_SESSION_TOKEN = data.sessionToken;
+                localStorage.setItem('purebarcode_user_name', USER_NAME);
+                localStorage.setItem('purebarcode_user_email', USER_EMAIL);
+                localStorage.setItem('purebarcode_session', USER_SESSION_TOKEN);
+
+                if (!SELECTED_MODEL) {
+                    SELECTED_MODEL = 'models/gemini-2.5-flash';
+                    localStorage.setItem('purebarcode_model', SELECTED_MODEL);
+                }
+                
+                setupOverlay.style.display = 'none';
+                appContent.style.display = 'flex';
+                userDisplay.innerHTML = `<i class="fa-solid fa-circle-user"></i> Hoşgeldin, ${USER_NAME}`;
+
+                archivePreviousChat();
+                renderChatHistory();
+                renderNotes();
+            } else {
+                alert("Hata: " + (data.error || "Kayıt işlemi başarısız."));
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Kayıt sırasında sunucu hatası oluştu.");
+        } finally {
+            startAppBtn.disabled = false;
+            startAppBtn.innerHTML = 'Kaydı Tamamla <i class="fa-solid fa-arrow-right"></i>';
         }
-        init();
     });
 }
-init();
 
 settingsBtn.addEventListener('click', () => {
     // API anahtarını input'a yükle ve aç

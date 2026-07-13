@@ -1,0 +1,20 @@
+{
+  "test@example.com": {
+    "email": "test@example.com",
+    "name": "Test User",
+    "sessionToken": "dGVzdEBleGFtcGxlLmNvbToxNzgzNjg2ODE1MzQ5",
+    "createdAt": "2026-07-10T12:33:35.372Z"
+  },
+  "edanurakin266@gmail.com": {
+    "email": "edanurakin266@gmail.com",
+    "name": "Edanur Akın",
+    "sessionToken": "ZWRhbnVyYWtpbjI2NkBnbWFpbC5jb206MTc4Mzk0Mjk4NDkwNA==",
+    "createdAt": "2026-07-10T12:44:47.156Z"
+  },
+  "edanurakin252@gmail.com": {
+    "email": "edanurakin252@gmail.com",
+    "name": "Edanur Akın",
+    "sessionToken": "ZWRhbnVyYWtpbjI1MkBnbWFpbC5jb206MTc4Mzk0MzI0MTE1Mw==",
+    "createdAt": "2026-07-13T11:47:21.154Z"
+  }
+}

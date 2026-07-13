@@ -9,19 +9,45 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Setup Overlay -->
+    <!-- Setup Overlay (now Email Login Overlay) -->
     <div id="setupOverlay" class="overlay">
         <div class="overlay-content add-glow">
             <h2><i class="fa-solid fa-leaf text-gradient"></i> PureBarcode AI'ye Hoşgeldiniz</h2>
-            <p>Başlamadan önce kendinizi tanıtın.</p>
+            <p id="loginStepDescription">Giriş yapmak veya kaydolmak için e-postanızı girin.</p>
             
-            <div class="input-group">
-                <input type="text" id="userNameInput" placeholder="Adınız Soyadınız" class="sleek-input">
+            <!-- Step 1: Email Input -->
+            <div id="emailInputStep" class="input-group">
                 <input type="email" id="userEmailInput" placeholder="E-posta Adresiniz" class="sleek-input">
+                <button id="sendCodeBtn" class="primary-btn glow-btn" style="margin-top: 1rem; width: 100%;">Giriş Kodu Gönder <i class="fa-solid fa-paper-plane"></i></button>
             </div>
 
-            <button id="startAppBtn" class="primary-btn glow-btn" style="margin-top: 1rem; width: 100%;">Hadi Başlayalım! <i class="fa-solid fa-arrow-right"></i></button>
-            <p class="small-text" style="margin-top: 1rem;">Bilgileriniz sadece tarayıcınızda (yerel olarak) saklanacaktır. API anahtarı .env dosyasından otomatik alınacaktır.</p>
+            <!-- Step 2: Verification Code Input -->
+            <div id="otpInputStep" class="input-group" style="display: none;">
+                <label style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block; text-align: left;">E-postanıza Gönderilen 6 Haneli Kodu Girin:</label>
+                <input type="text" id="otpCodeInput" maxlength="6" placeholder="------" class="sleek-input" style="letter-spacing: 0.5rem; text-align: center; font-size: 1.5rem; margin-top: 0.5rem; font-weight: bold;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; width: 100%;">
+                    <span id="otpTimer" style="font-size: 0.8rem; color: var(--accent);"><i class="fa-regular fa-clock"></i> 5:00</span>
+                    <span id="resendCodeLink" style="font-size: 0.8rem; color: var(--text-muted); cursor: pointer; text-decoration: underline; display: none;">Kodu Tekrar Gönder</span>
+                </div>
+                <button id="verifyCodeBtn" class="primary-btn glow-btn" style="margin-top: 1.5rem; width: 100%;">Kodu Doğrula <i class="fa-solid fa-check"></i></button>
+                <button id="backToEmailBtn" class="secondary-btn" style="margin-top: 0.5rem; width: 100%; font-size: 0.9rem; padding: 0.6rem 1rem;"><i class="fa-solid fa-arrow-left"></i> E-posta Değiştir</button>
+            </div>
+
+            <!-- Step 3: Name Input (Only for new users) -->
+            <div id="nameInputStep" class="input-group" style="display: none;">
+                <label style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block; text-align: left;">Kaydı Tamamlamak İçin Adınızı Girin:</label>
+                <input type="text" id="userNameInput" placeholder="Adınız Soyadınız" class="sleek-input" style="margin-top: 0.5rem;">
+                <button id="startAppBtn" class="primary-btn glow-btn" style="margin-top: 1rem; width: 100%;">Kaydı Tamamla <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+
+            <!-- Developer Mode OTP Helper Banner -->
+            <div id="devCodeBanner" style="display: none; margin-top: 1.5rem; padding: 1rem; background: rgba(16, 185, 129, 0.1); border: 1px solid var(--accent); border-radius: 0.5rem; text-align: left; font-size: 0.85rem;">
+                <span style="color: var(--accent); font-weight: bold;"><i class="fa-solid fa-code"></i> Geliştirici Modu:</span>
+                <p style="margin: 0.5rem 0 0; color: var(--text-main);">E-posta gönderimi yapılandırılmadığı için doğrulama kodunuz: <strong id="devCodeVal" style="color: var(--primary); font-size: 1.1rem; letter-spacing: 1px;">------</strong></p>
+                <small style="color: var(--text-muted); display: block; margin-top: 0.2rem;">(Kod aynı zamanda sunucu terminal loglarına da yazdırıldı.)</small>
+            </div>
+
+            <p class="small-text" style="margin-top: 1.5rem; line-height: 1.4;">Giriş yaparak kullanım şartlarını kabul etmiş olursunuz. Oturumunuz bu tarayıcıda saklanacaktır.</p>
         </div>
     </div>
 
@@ -37,8 +63,9 @@
             <div class="user-intro" id="userDisplay" style="margin-left: auto; margin-right: 1.5rem; font-size: 0.9rem; color: var(--text-muted);">
                 <!-- User name injected here -->
             </div>
-            <div class="header-actions">
+            <div class="header-actions" style="display: flex; gap: 0.5rem;">
                 <button id="settingsBtn" class="icon-btn" title="Ayarlar"><i class="fa-solid fa-gear"></i></button>
+                <button id="logoutBtn" class="icon-btn" title="Çıkış Yap" style="color: var(--danger);"><i class="fa-solid fa-right-from-bracket"></i></button>
             </div>
         </header>
 
